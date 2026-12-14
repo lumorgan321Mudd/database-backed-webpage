@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Twitter Clone</title>
+</head>
+<body>
+
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+    </nav>
+
+    <h1>Twitter Clone</h1>
+    <h2>Recent Tweets</h2>
+
+    {% for tweet in tweets %}
+        <div>
+            <strong>@{{ tweet.screen_name }}</strong>
+            <small>{{ tweet.created_at }}</small>
+            <p>{{ tweet.text }}</p>
+        </div>
+        <hr>
+    {% else %}
+        <p>No tweets to display.</p>
+    {% endfor %}
+
+    {% if page > 1 %}
+        <a href="{{ url_for('home', page=page-1) }}">Newer Tweets</a>
+    {% endif %}
+
+    {% if tweets|length == 20 %}
+        <a href="{{ url_for('home', page=page+1) }}">Older Tweets</a>
+    {% endif %}
+
+    <p>Page {{ page }}</p>
+
+</body>
+</html>
