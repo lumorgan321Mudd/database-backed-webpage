@@ -27,6 +27,7 @@ class User(db.Model):
     def __init__(self, email):
         self.email = email
 
+
 @app.route("/")
 def home():
     page = max(1, request.args.get("page", 1, type=int))
@@ -48,7 +49,8 @@ def home():
         query, {"offset": offset}
     ).mappings().all()
 
-    return render_template("home.html", tweets=tweets, page=page)    
+    return render_template("home.html", tweets=tweets, page=page)
+
 
 @app.route("/static/<path:filename>")
 def staticfiles(filename):
