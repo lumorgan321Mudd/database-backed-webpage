@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Twitter Clone</title>
+</head>
+<body>
+	<nav>
+        <a href="/">Home</a>
+
+        {% if logged_in %}
+            <a href="/create_message">Create Message</a>
+            <a href="/logout">Logout</a>
+        {% else %}
+            <a href="/login">Login</a>
+            <a href="/create_account">Create Account</a>
+        {% endif %}
+    </nav>
+
+    <h1>Twitter Clone</h1>
+
+    {% block content %}
+    {% endblock %}
+</body>
+</html>

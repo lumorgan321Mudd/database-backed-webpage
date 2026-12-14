@@ -1,16 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Twitter Clone</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-    <nav>
-        <a href="{{ url_for('home') }}">Home</a>
-    </nav>
-
-    <h1>Twitter Clone</h1>
+{% block content %}
     <h2>Recent Tweets</h2>
 
     {% for tweet in tweets %}
@@ -33,6 +23,5 @@
     {% endif %}
 
     <p>Page {{ page }}</p>
+{% endblock %}
 
-</body>
-</html>

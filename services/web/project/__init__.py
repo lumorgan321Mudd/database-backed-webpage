@@ -6,6 +6,8 @@ from flask import (
     send_from_directory,
     request,
     render_template,
+    make_response,
+    redirect,
 )
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
@@ -30,6 +32,10 @@ class User(db.Model):
 
 @app.route("/")
 def home():
+    username = request.cookies.get("username")
+    password = request.cookies.get("password")
+    logged_in = are_credentials_good(username, password)
+
     page = max(1, request.args.get("page", 1, type=int))
     offset = (page - 1) * 20
 
@@ -49,8 +55,48 @@ def home():
         query, {"offset": offset}
     ).mappings().all()
 
-    return render_template("home.html", tweets=tweets, page=page)
+    return render_template("home.html", tweets=tweets, page=page, logged_in=logged_in)
 
+def are_credentials_good(username, password):
+    query = text("""
+        SELECT users.id_users
+        FROM users
+        JOIN credentials ON users.id_users = credentials.id_users
+        WHERE users.screen_name = :username
+        AND credentials.password = :password
+    """)
+
+    user = db.session.execute(
+        query, {"username": username, "password": password}
+    ).first()
+
+    return user is not None
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
+        
+        good_credentials = are_credentials_good(username, password)
+
+        if good_credentials:
+            response = make_response(redirect("/"))
+            response.set_cookie("username", username, httponly=True)
+            response.set_cookie("password", password, httponly=True)
+            return response
+        else:
+            return render_template(
+                "login.html",
+                logged_in=False,
+                bad_credentials=True
+            )
+            
+    return render_template(
+            "login.html", 
+            logged_in=False,
+            bad_credentials=False
+        )
 
 @app.route("/static/<path:filename>")
 def staticfiles(filename):
