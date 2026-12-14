@@ -57,6 +57,7 @@ def home():
 
     return render_template("home.html", tweets=tweets, page=page, logged_in=logged_in)
 
+
 def are_credentials_good(username, password):
     query = text("""
         SELECT users.id_users
@@ -72,12 +73,13 @@ def are_credentials_good(username, password):
 
     return user is not None
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        
+
         good_credentials = are_credentials_good(username, password)
 
         if good_credentials:
@@ -91,12 +93,13 @@ def login():
                 logged_in=False,
                 bad_credentials=True
             )
-            
+
     return render_template(
-            "login.html", 
-            logged_in=False,
-            bad_credentials=False
-        )
+        "login.html",
+        logged_in=False,
+        bad_credentials=False
+    )
+
 
 @app.route("/static/<path:filename>")
 def staticfiles(filename):
