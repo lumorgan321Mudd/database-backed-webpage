@@ -32,7 +32,7 @@ jobs:
 
     - name: Test webpage
       run: |
-        curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://localhost:1140/
+        curl --fail --retry 20 --retry-all-errors --retry-connrefused --retry-delay 2 http://localhost:1140/
 
     - name: Test database connection
       run: |
