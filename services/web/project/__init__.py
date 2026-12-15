@@ -243,6 +243,40 @@ def highlight_text(headline):
     return Markup(headline)
 
 
+def get_spelling_suggestions(query):
+    words = query.split()
+    suggestions = []
+
+    db.session.execute(text("""
+        SET LOCAL pg_trgm.similarity_threshold = 0.333
+    """))
+
+    for i, word in enumerate(words):
+        sql = text("""
+            SELECT word
+            FROM fts_word
+            WHERE word % :word
+            AND NOT EXISTS (
+                SELECT 1
+                FROM fts_word
+                WHERE word = lower(:word)
+            )
+            ORDER BY similarity(word, :word) DESC, word
+            LIMIT 5
+        """)
+
+        matches = db.session.execute(
+            sql, {"word": word}
+        ).scalars().all()
+
+        for match in matches:
+            corrected_words = words.copy()
+            corrected_words[i] = match
+            suggestions.append(" ".join(corrected_words))
+
+    return suggestions[:5]
+
+
 @app.route("/search")
 def search():
     username = request.cookies.get("username")
@@ -255,6 +289,7 @@ def search():
 
     tweets = []
     has_next = False
+    suggestions = []
 
     if query.strip():
         sql = text("""
@@ -291,13 +326,17 @@ def search():
         for tweet in tweets:
             tweet["headline"] = highlight_text(tweet["headline"])
 
+        if page == 1:
+            suggestions = get_spelling_suggestions(query)
+
     return render_template(
         "search.html",
         logged_in=logged_in,
         query=query,
         tweets=tweets,
         page=page,
-        has_next=has_next
+        has_next=has_next,
+        suggestions=suggestions
     )
 
 

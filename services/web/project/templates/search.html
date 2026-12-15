@@ -9,6 +9,18 @@
         <input type="submit" value="Search">
     </form>
 
+    {% if suggestions %}
+        <p>
+            Did you mean:
+            {% for suggestion in suggestions %}
+                <a href="{{ url_for('search', query=suggestion) }}">
+                    {{ suggestion }}
+                </a>
+                {% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+    {% endif %}
+
     {% if query %}
         <h3>Search Results</h3>
 

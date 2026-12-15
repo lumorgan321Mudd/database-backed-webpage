@@ -139,6 +139,22 @@ def main():
                     FROM {table}
                 """)
 
+            print('Building spelling vocabulary...', flush=True)
+
+            cur.execute("""
+                INSERT INTO fts_word (word)
+                SELECT word
+                FROM ts_stat(
+                    'SELECT to_tsvector(''simple'', text) FROM tweets'
+                )
+                ON CONFLICT (word) DO NOTHING
+            """)
+
+            cur.execute("ANALYZE fts_word")
+
+            cur.execute("SELECT COUNT(*) FROM fts_word")
+            print(f'Vocabulary size: {cur.fetchone()[0]}', flush=True)
+
     conn.close()
 
 
