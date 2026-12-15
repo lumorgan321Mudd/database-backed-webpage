@@ -12,6 +12,7 @@ from flask import (
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 
 app = Flask(__name__)
@@ -107,6 +108,77 @@ def logout():
     response.delete_cookie("username")
     response.delete_cookie("password")
     return response
+
+
+def username_exists(username):
+    query = text("""
+        SELECT id_users
+        FROM users
+        WHERE screen_name = :username
+    """)
+
+    user = db.session.execute(
+        query, {"username": username}
+    ).first()
+
+    return user is not None
+
+
+@app.route("/create_account", methods=["GET", "POST"])
+def create_account():
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
+        confirm_password = request.form.get("confirm_password")
+
+        if not username or not password or not confirm_password:
+            return render_template(
+                "create_account.html",
+                logged_in=False,
+                empty_fields=True
+            )
+
+        if password != confirm_password:
+            return render_template(
+                "create_account.html",
+                logged_in=False,
+                password_mismatch=True
+            )
+
+        if username_exists(username):
+            return render_template(
+                "create_account.html",
+                logged_in=False,
+                duplicate_username=True
+            )
+
+        query = text("""
+            WITH new_user AS (
+                INSERT INTO users (screen_name)
+                VALUES (:username)
+                RETURNING id_users
+            )
+            INSERT INTO credentials (id_users, password)
+            SELECT id_users, :password
+            FROM new_user
+        """)
+
+        try:
+            db.session.execute(
+                query, {"username": username, "password": password}
+            )
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            return render_template(
+                "create_account.html",
+                logged_in=False,
+                duplicate_username=True
+            )
+
+        return redirect("/login")
+
+    return render_template("create_account.html", logged_in=False)
 
 
 @app.route("/static/<path:filename>")
