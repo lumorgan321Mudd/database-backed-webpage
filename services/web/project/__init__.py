@@ -101,6 +101,14 @@ def login():
     )
 
 
+@app.route("/logout")
+def logout():
+    response = make_response(redirect("/"))
+    response.delete_cookie("username")
+    response.delete_cookie("password")
+    return response
+
+
 @app.route("/static/<path:filename>")
 def staticfiles(filename):
     return send_from_directory(app.config["STATIC_FOLDER"], filename)
