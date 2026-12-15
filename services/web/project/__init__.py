@@ -13,6 +13,8 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from html import escape
+from markupsafe import Markup
 
 
 app = Flask(__name__)
@@ -230,6 +232,72 @@ def create_message():
     return render_template(
         "create_message.html",
         logged_in=logged_in
+    )
+
+
+def highlight_text(headline):
+    headline = escape(headline)
+    headline = headline.replace("__HIT_START__", "<mark>")
+    headline = headline.replace("__HIT_END__", "</mark>")
+
+    return Markup(headline)
+
+
+@app.route("/search")
+def search():
+    username = request.cookies.get("username")
+    password = request.cookies.get("password")
+    logged_in = are_credentials_good(username, password)
+
+    query = request.args.get("query", "")
+    page = max(1, request.args.get("page", 1, type=int))
+    offset = (page - 1) * 20
+
+    tweets = []
+    has_next = False
+
+    if query.strip():
+        sql = text("""
+            SELECT
+                users.screen_name,
+                tweets.created_at,
+                tweets.text,
+                tweets.id_tweets,
+                ts_headline(
+                    'english',
+                    tweets.text,
+                    plainto_tsquery('english', :query),
+                    'HighlightAll=true, StartSel=__HIT_START__, StopSel=__HIT_END__'
+                ) AS headline
+            FROM tweets
+            JOIN users ON tweets.id_users = users.id_users
+            WHERE to_tsvector('english', tweets.text)
+                @@ plainto_tsquery('english', :query)
+            ORDER BY to_tsvector('english', tweets.text)
+                <=> plainto_tsquery('english', :query),
+                tweets.id_tweets DESC
+            LIMIT 21 OFFSET :offset
+        """)
+
+        tweets = db.session.execute(
+            sql, {"query": query, "offset": offset}
+        ).mappings().all()
+
+        has_next = len(tweets) > 20
+        tweets = tweets[:20]
+
+        tweets = [dict(tweet) for tweet in tweets]
+
+        for tweet in tweets:
+            tweet["headline"] = highlight_text(tweet["headline"])
+
+    return render_template(
+        "search.html",
+        logged_in=logged_in,
+        query=query,
+        tweets=tweets,
+        page=page,
+        has_next=has_next
     )
 
 

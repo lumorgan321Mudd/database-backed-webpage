@@ -28,4 +28,9 @@ ON tweets(created_at DESC, id_tweets DESC);
 CREATE INDEX tweets_id_users_idx
 ON tweets(id_users);
 
+
+CREATE INDEX tweets_text_rum_idx
+ON tweets
+USING rum (to_tsvector('english', text) rum_tsvector_ops);
+
 COMMIT;

@@ -13,7 +13,9 @@ services:
     depends_on:
       - db
   db:
-    image: postgres:13
+    build:
+      context: ./services/postgres
+      dockerfile: Dockerfile  
     volumes:
       - postgres_data:/var/lib/postgresql/data/
       - ./services/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro

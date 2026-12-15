@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <h2>Search Tweets</h2>
+
+    <form action="/search" method="GET">
+        <input type="text" name="query" value="{{ query }}">
+        <input type="submit" value="Search">
+    </form>
+
+    {% if query %}
+        <h3>Search Results</h3>
+
+        {% for tweet in tweets %}
+            <strong>@{{ tweet.screen_name }}</strong>
+            <small>{{ tweet.created_at }}</small>
+            <p>{{ tweet.headline }}</p>
+            <hr>
+        {% else %}
+            <p>No matching tweets found.</p>
+        {% endfor %}
+
+	{% if page > 1 %}
+            <a href="{{ url_for('search', query=query, page=page-1) }}">
+                Previous Page
+            </a>
+        {% endif %}
+
+        Page {{ page }}
+
+        {% if has_next %}
+            <a href="{{ url_for('search', query=query, page=page+1) }}">
+                Next Page
+            </a>
+        {% endif %}
+    {% endif %}
+
+{% endblock %}
