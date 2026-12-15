@@ -15,13 +15,17 @@ services:
       - ./.env.prod
     depends_on:
       - db
+
   db:
-    image: postgres:13
+    build:
+      context: ./services/postgres
+      dockerfile: Dockerfile
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data/
       - ./services/postgres/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     env_file:
       - ./.env.prod.db
+
   nginx:
     build: ./services/nginx
     volumes:
