@@ -82,7 +82,33 @@ def insert_batch(conn, batch):
             """, tweets)
 
 
-def load_file(conn, filename):
+def normalize_tweet(record):
+    if record.get('user'):
+        return record
+
+    data = record.get('data', {})
+    users = record.get('includes', {}).get('users', [])
+
+    author_id = data.get('author_id')
+
+    for user in users:
+        if user['id'] == author_id:
+            return {
+                'id': int(data['id']),
+                'text': data['text'],
+                'created_at': data['created_at'],
+                'user': {
+                    'id': int(user['id']),
+                    'screen_name': user['username'],
+                    'name': user.get('name'),
+                    'created_at': user['created_at']
+                }
+            }
+
+    return None
+
+
+def load_file(conn, filename, max_tweets=None):
     print(f'Loading {filename}', flush=True)
 
     batch = []
@@ -95,9 +121,9 @@ def load_file(conn, filename):
 
             with archive.open(name) as file:
                 for line in file:
-                    tweet = json.loads(line)
+                    tweet = normalize_tweet(json.loads(line))
 
-                    if not tweet.get('user'):
+                    if tweet is None:
                         continue
 
                     batch.append(tweet)
@@ -107,10 +133,29 @@ def load_file(conn, filename):
                         insert_batch(conn, batch)
                         batch = []
 
+                    if max_tweets is not None and count >= max_tweets:
+                        if batch:
+                            insert_batch(conn, batch)
+
+                        print(f'Processed {count} tweets', flush=True)
+                        return
+
     if batch:
         insert_batch(conn, batch)
 
     print(f'Processed {count} tweets', flush=True)
+
+
+def get_row_counts(conn):
+    with conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    (SELECT COUNT(*) FROM users),
+                    (SELECT COUNT(*) FROM tweets)
+            """)
+
+            return cur.fetchone()
 
 
 def main():
@@ -120,9 +165,23 @@ def main():
 
     conn = psycopg2.connect(url)
 
+    target = 1_000_000
+    max_tweets = 200_000
+
+    user_count, tweet_count = get_row_counts(conn)
+
     for filename in sorted(Path(sys.argv[1]).glob('*.zip'),
                            reverse=True):
-        load_file(conn, filename)
+
+        if user_count >= target and tweet_count >= target:
+            break
+
+        load_file(conn, filename, max_tweets)
+
+        user_count, tweet_count = get_row_counts(conn)
+
+        print(f'Users: {user_count:,} / {target:,}', flush=True)
+        print(f'Tweets: {tweet_count:,} / {target:,}', flush=True)
 
     with conn:
         with conn.cursor() as cur:
@@ -150,10 +209,20 @@ def main():
                 ON CONFLICT (word) DO NOTHING
             """)
 
+            cur.execute("ANALYZE users")
+            cur.execute("ANALYZE tweets")
             cur.execute("ANALYZE fts_word")
 
             cur.execute("SELECT COUNT(*) FROM fts_word")
             print(f'Vocabulary size: {cur.fetchone()[0]}', flush=True)
+
+    print(f'Final users: {user_count:,}', flush=True)
+    print(f'Final tweets: {tweet_count:,}', flush=True)
+
+    if user_count >= target and tweet_count >= target:
+        print('Both tables meet the row requirement!', flush=True)
+    else:
+        print('Minimum row requirement not yet met.', flush=True)
 
     conn.close()
 
