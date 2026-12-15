@@ -181,6 +181,58 @@ def create_account():
     return render_template("create_account.html", logged_in=False)
 
 
+def get_user_id(username):
+    query = text("""
+        SELECT id_users
+        FROM users
+        WHERE screen_name = :username
+    """)
+
+    return db.session.execute(
+        query, {"username": username}
+    ).scalar()
+
+
+@app.route("/create_message", methods=["GET", "POST"])
+def create_message():
+    username = request.cookies.get("username")
+    password = request.cookies.get("password")
+    logged_in = are_credentials_good(username, password)
+
+    if not logged_in:
+        return redirect("/login")
+
+    if request.method == "POST":
+        message = request.form.get("message")
+
+        if not message or not message.strip():
+            return render_template(
+                "create_message.html",
+                logged_in=True,
+                empty_message=True
+            )
+
+        id_users = get_user_id(username)
+
+        query = text("""
+            INSERT INTO tweets (id_users, text, created_at)
+            VALUES (:id_users, :message, CURRENT_TIMESTAMP)
+        """)
+
+        db.session.execute(
+            query, {"id_users": id_users, "message": message}
+        )
+
+        db.session.commit()
+
+        return redirect("/")
+
+    return render_template(
+        "create_message.html",
+        logged_in=logged_in
+    )
+
+
 @app.route("/static/<path:filename>")
 def staticfiles(filename):
     return send_from_directory(app.config["STATIC_FOLDER"], filename)

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <h2>Create Message</h2>
+
+    {% if empty_message %}
+        <p style="color: red;">
+            Error: Message cannot be empty.
+        </p>
+    {% endif %}
+
+    <form action="/create_message" method="POST">
+        <textarea name="message" rows="5" cols="60"></textarea>
+        <br>
+        <input type="submit" value="Post Message">
+    </form>
+
+{% endblock %}
